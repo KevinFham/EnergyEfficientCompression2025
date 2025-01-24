@@ -15,7 +15,7 @@ Kevin and Ben learn how to use git
 
 [CoralMicroStuff](https://github.com/KevinFham/CoralMicroStuff) (Arduino code and FreeRTOS stuff (in another branch))
 
-[torchOSCAR]https://gitlab.com/oscar88/torchoscar/-/blob/main/torchOscarCompression.py
+[torchOSCAR](https://gitlab.com/oscar88/torchoscar/-/blob/main/torchOscarCompression.py)
 
 # Issues
 
