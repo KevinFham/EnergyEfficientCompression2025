@@ -49,54 +49,6 @@
 [submodule "third_party/littlefs-fuse"]
 	path = third_party/littlefs-fuse
 	url = https://github.com/google-coral/coralmicro-littlefs-fuse
-[submodule "FreeRTOS-Kernel"]
-	path = FreeRTOS-Kernel
+[submodule "third_party"]
+	path = third_party
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
-[submodule "CMSIS_5"]
-	path = CMSIS_5
-	url = https://github.com/ARM-software/CMSIS_5.git
-[submodule "coralmicro-rt1176-sdk"]
-	path = coralmicro-rt1176-sdk
-	url = https://github.com/google-coral/coralmicro-rt1176-sdk
-[submodule "flatbuffers"]
-	path = flatbuffers
-	url = https://github.com/google/flatbuffers
-[submodule "gemmlowp"]
-	path = gemmlowp
-	url = https://github.com/google/gemmlowp
-[submodule "ruy"]
-	path = ruy
-	url = https://github.com/google/ruy
-[submodule "coralmicro-blhost"]
-	path = coralmicro-blhost
-	url = https://github.com/google-coral/coralmicro-blhost
-[submodule "FreeRTOS_helpers"]
-	path = FreeRTOS_helpers
-	url = https://github.com/DRNadler/FreeRTOS_helpers
-[submodule "kissfft"]
-	path = kissfft
-	url = https://github.com/mborgerding/kissfft
-[submodule "cyw-bt-patch"]
-	path = cyw-bt-patch
-	url = https://github.com/murata-wireless/cyw-bt-patch
-[submodule "ArduinoCore-API"]
-	path = ArduinoCore-API
-	url = https://github.com/arduino/ArduinoCore-API
-[submodule "mjson"]
-	path = mjson
-	url = https://github.com/cesanta/mjson
-[submodule "curl"]
-	path = curl
-	url = https://github.com/curl/curl
-[submodule "coremark"]
-	path = coremark
-	url = https://github.com/eembc/coremark
-[submodule "tflite-micro"]
-	path = tflite-micro
-	url = https://github.com/tensorflow/tflite-micro.git
-[submodule "a71ch-crypto-support"]
-	path = a71ch-crypto-support
-	url = https://coral.googlesource.com/a71ch-crypto-support
-[submodule "coralmicro-littlefs-fuse"]
-	path = coralmicro-littlefs-fuse
-	url = https://github.com/google-coral/coralmicro-littlefs-fuse
