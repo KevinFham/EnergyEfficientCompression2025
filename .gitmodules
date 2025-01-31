@@ -25,6 +25,9 @@
 [submodule "third_party/kissfft"]
 	path = third_party/kissfft
 	url = https://github.com/mborgerding/kissfft
+[submodule "cyw-bt-patch"]
+	path = cyw-bt-patch
+	url = https://github.com/murata-wireless/cyw-bt-patch
 [submodule "third_party/cyw-bt-patch"]
 	path = third_party/cyw-bt-patch
 	url = https://github.com/murata-wireless/cyw-bt-patch
@@ -49,6 +52,3 @@
 [submodule "third_party/littlefs-fuse"]
 	path = third_party/littlefs-fuse
 	url = https://github.com/google-coral/coralmicro-littlefs-fuse
-[submodule "third_party"]
-	path = third_party
-	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
