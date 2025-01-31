@@ -5,10 +5,50 @@ Kevin and Ben learn how to use git
 ## Setup
 
 ```sh
+# Download and install python deps
 git clone --recurse-submodules -j8 git@gitlab.com:oscar88/energyefficientcompression2025.git
 conda create -n energy-compress python==3.10.*
 conda activate energy-compress
 cd energyefficientcompression2025 && bash setup.sh
+
+# Build everything in ./build/
+bash build.sh
+```
+
+## Upload to Coral Micro
+
+Make sure your environment is active. The command is `conda activate energy-compress` 
+
+### Energy Efficient Compression 2025
+
+```sh
+# TODO: This might change depending on our development
+python3 scripts/flashtool.py -a (our custom app)
+
+python3 (host_code).py
+```
+
+### Demo Code
+
+```sh
+# Detect Faces Example
+python3 scripts/flashtool.py -e detect_faces
+
+# Blink LED Example
+python3 scripts/flashtool.py -e blink_led
+
+# Button LED Example
+python3 scripts/flashtool.py -e button_led
+```
+
+Use the Multicore Model Cascade Demo ([more](https://gitlab.com/oscar88/energyefficientcompression2025/-/tree/main/apps/multicore_model_cascade))
+
+```sh
+# Flash the Coral Micro portion
+python3 scripts/flashtool.py -a multicore_model_cascade
+
+# While the Coral Micro is running, run:
+python3 apps/multicore_model_cascade/multicore_model_cascade.py 
 ```
 
 ## Coral Micro Docs 
@@ -16,7 +56,6 @@ cd energyefficientcompression2025 && bash setup.sh
 [Getting Started](https://coral.ai/docs/dev-board-micro/arduino/)
 
 [Arduino API](https://coral.ai/docs/reference/micro/arduino/)
-
 
 ## Related Repos
 
