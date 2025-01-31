@@ -2,6 +2,15 @@
 
 Kevin and Ben learn how to use git
 
+## Setup
+
+```sh
+git clone --recurse-submodules -j8 git@gitlab.com:oscar88/energyefficientcompression2025.git
+conda create -n energy-compress python==3.10.*
+conda activate energy-compress
+cd energyefficientcompression2025 && bash setup.sh
+```
+
 ## Coral Micro Docs 
 
 [Getting Started](https://coral.ai/docs/dev-board-micro/arduino/)
@@ -10,6 +19,8 @@ Kevin and Ben learn how to use git
 
 
 ## Related Repos
+
+[Google Coral Micro Repo](https://github.com/google-coral/coralmicro) (Most repo content ripped from here)
 
 [SPIE24MSComp](https://gitlab.com/oscar88/spie24mscomp) (Used on Coral USB Accelerator)
 
