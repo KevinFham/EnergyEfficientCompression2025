@@ -15,9 +15,9 @@
 add_library_m7(libs_testlib STATIC
     test_lib.cc
     DATA
-    ${PROJECT_SOURCE_DIR}/models/testconv1-edgetpu.tflite
-    ${PROJECT_SOURCE_DIR}/models/testconv1-expected-output.bin
-    ${PROJECT_SOURCE_DIR}/models/testconv1-test-input.bin
+    ${PROJECT_SOURCE_DIR}/models/coralmicro/testconv1-edgetpu.tflite
+    ${PROJECT_SOURCE_DIR}/models/coralmicro/testconv1-expected-output.bin
+    ${PROJECT_SOURCE_DIR}/models/coralmicro/testconv1-test-input.bin
 )
 
 target_link_libraries(libs_testlib PUBLIC
