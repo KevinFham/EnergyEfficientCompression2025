@@ -12,4 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+add_subdirectory(elf_loader)
 add_subdirectory(multicore_model_cascade)
+add_subdirectory(usb_drive)
