@@ -82,3 +82,8 @@ https://coral.ai/docs/dev-board-micro/arduino/#troubleshooting
 3. Disconnect and reconnect the Coral Micro to USB-C
 
 4. Connect to serial (either through `screen /dev/ttyACM0 115200` or Arduino Serial Monitor)
+
+## Resources 
+
+Youtube Videos
+https://www.youtube.com/watch?v=4KzWIJYnHW0&t=1574s
