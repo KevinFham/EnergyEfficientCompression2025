@@ -85,5 +85,6 @@ https://coral.ai/docs/dev-board-micro/arduino/#troubleshooting
 
 ## Resources 
 
-Youtube Videos
-https://www.youtube.com/watch?v=4KzWIJYnHW0&t=1574s
+Getting Started with the Google Coral Dev Board Micro by DigiKey: https://www.youtube.com/watch?v=4KzWIJYnHW0
+
+[Netron](https://github.com/lutzroeder/netron) (neural network visualizer): https://netron.app
