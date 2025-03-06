@@ -15,3 +15,4 @@
 add_subdirectory(elf_loader)
 add_subdirectory(multicore_model_cascade)
 add_subdirectory(usb_drive)
+add_subdirectory(energy_comp)
