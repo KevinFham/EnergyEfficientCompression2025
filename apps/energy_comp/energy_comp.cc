@@ -16,7 +16,7 @@ namespace {
 [[noreturn]] void Main() {
 	printf("Energy Efficient Compression");
 
-	
+	LedSet(Led::kStatus, true);
 	
 
 
