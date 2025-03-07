@@ -15,3 +15,5 @@
 add_subdirectory(blink_led)
 add_subdirectory(button_led)
 add_subdirectory(detect_faces)
+add_subdirectory(camera_streaming_http)
+add_subdirectory(camera_streaming_rpc)

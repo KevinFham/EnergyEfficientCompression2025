@@ -23,7 +23,7 @@ Make sure your environment is active. The command is `conda activate energy-comp
 
 ```sh
 # TODO: This might change depending on our development
-python3 scripts/flashtool.py -a (our custom app)
+python3 scripts/flashtool.py -a energy_comp 
 
 python3 (host_code).py
 ```
@@ -49,6 +49,21 @@ python3 scripts/flashtool.py -a multicore_model_cascade
 
 # While the Coral Micro is running, run:
 python3 apps/multicore_model_cascade/multicore_model_cascade.py 
+```
+
+Use Camera Streaming over HTTP Demos ([HTTP](https://github.com/google-coral/coralmicro/tree/main/examples/camera_streaming_http) or [RPC](https://github.com/google-coral/coralmicro/tree/main/examples/camera_streaming_rpc))
+
+```sh
+# Camera Streaming through HTTP
+python3 scripts/flashtool.py -e camera_streaming_http --subapp camera_streaming_http_usb
+# Go to http://10.10.10.1/coral_micro_camera.html on browser
+
+
+# Camera streaming through RPC over HTTP (also transferring JSON/XML/etc. data)
+pip install -r examples/camera_streaming_rpc/requirements.txt
+python3 scripts/flashtool.py -e camera_streaming_rpc --subapp camera_streaming_rpc_usb
+
+python3 examples/camera_streaming_rpc/camera_streaming_app.py --host_ip 10.10.10.1
 ```
 
 ## Coral Micro Docs 
