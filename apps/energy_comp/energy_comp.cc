@@ -3,40 +3,78 @@
 
 #include <cstdio>
 #include "libs/base/filesystem.h"
+#include "libs/base/strings.h"
 #include "libs/base/gpio.h"
-#include "libs/base/led.h"
-#include "libs/camera/camera.h"
 #include "libs/base/http_server.h"
+#include "libs/base/led.h"
+#include "libs/base/utils.h"
+#include "libs/camera/camera.h"
+#include "libs/libjpeg/jpeg.h"
+#include "libs/tensorflow/detection.h"
+#include "libs/tensorflow/utils.h"
 #include "libs/tpu/edgetpu_manager.h"
 #include "libs/tpu/edgetpu_op.h"
 #include "third_party/freertos_kernel/include/FreeRTOS.h"
 #include "third_party/freertos_kernel/include/task.h"
+#include "third_party/tflite-micro/tensorflow/lite/micro/micro_mutable_op_resolver.h"
 
-constexpr char kIndexFileName[] = "/index.html";
+constexpr char kIndexFileName[] = "/coral_micro_camera.html";
 constexpr char kCameraStreamUrlPrefix[] = "/camera_stream";
-constexpr auto camRotation = CameraRotation::k270;
 constexpr char kModelPath[] =
-	"/models/saved_models/spie24mscomp/tflite_files/tfanalysisUINT8-UnboundMSELoss-l0.8a0.8r0e500lmbda0.8alpha0.8-202404120300.tflite";
-constexpr int kTensorArenaSize = 8 * 1024 * 1024;
+	"/models/saved_models/spie24mscomp/tflite_files/tfanalysisUINT8-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204.tflite";
+constexpr int kTensorArenaSize = 7222 * 1024;
 STATIC_TENSOR_ARENA_IN_SDRAM(tensor_arena, kTensorArenaSize);
 
 
 namespace coralmicro {
 namespace {
 
+#if ENABLE_HTTP_SERVER
+
+HttpServer::Content UriHandler(const char* uri) {
+  if (StrEndsWith(uri, "index.html") ||
+      StrEndsWith(uri, "coral_micro_camera.html")) {
+    return std::string(kIndexFileName);
+  } else if (StrEndsWith(uri, kCameraStreamUrlPrefix)) {
+    // [start-snippet:jpeg]
+    std::vector<uint8_t> buf(CameraTask::kWidth * CameraTask::kHeight *
+                             CameraFormatBpp(CameraFormat::kRgb));
+    auto fmt = CameraFrameFormat{
+        CameraFormat::kRgb,       CameraFilterMethod::kBilinear,
+        CameraRotation::k0,       CameraTask::kWidth,
+        CameraTask::kHeight,
+        /*preserve_ratio=*/false, buf.data(),
+        /*while_balance=*/true};
+    if (!CameraTask::GetSingleton()->GetFrame({fmt})) {
+      printf("Unable to get frame from camera\r\n");
+      return {};
+    }
+
+    std::vector<uint8_t> jpeg;
+    JpegCompressRgb(buf.data(), fmt.width, fmt.height, /*quality=*/75, &jpeg);
+    // [end-snippet:jpeg]
+    return jpeg;
+  }
+  return {};
+}
+
+#endif
+
 [[noreturn]] void InferenceTask(void* param){
 
   // Load Model
   std::vector<uint8_t> model;
   if (!LfsReadFile(kModelPath, &model)) {
-    printf("ERROR: Failed to load %s\r\n", kModelPath);
+    while(1)
+      printf("ERROR: Failed to load %s\r\n", kModelPath);
     vTaskSuspend(nullptr);
   }
 
   // Init TPU
   auto tpu_context = EdgeTpuManager::GetSingleton()->OpenDevice();
   if (!tpu_context) {
-    printf("ERROR: Failed to get EdgeTpu context\r\n");
+    while(1)
+      printf("ERROR: Failed to get EdgeTpu context\r\n");
     vTaskSuspend(nullptr);
   }
 
@@ -56,13 +94,15 @@ namespace {
     &error_reporter
   );
   if (interpreter.AllocateTensors() != kTfLiteOk) {
-    printf("ERROR: AllocateTensors() failed\r\n");
+    while(1)
+      printf("ERROR: AllocateTensors() failed\r\n");
     vTaskSuspend(nullptr);
   }
 
   // Check model input tensor size
   if (interpreter.inputs().size() != 1) {
-    printf("ERROR: Model must have only one input tensor\r\n");
+    while(1)
+      printf("ERROR: Model must have only one input tensor\r\n");
     vTaskSuspend(nullptr);
   }
 
@@ -74,7 +114,8 @@ namespace {
   TfLiteTensor* tensor_latent = interpreter.output_tensor(0);
 
   #if DEBUG
-    printf("test");
+    while(1)
+      printf("test");
   #endif
 
 
@@ -84,11 +125,25 @@ namespace {
 [[noreturn]] void Main() {
   printf("Energy Efficient Compression");
 
-  LedSet(Led::kStatus, true);
+  LedSet(Led::kUser, true);
 
   printf("Starting Camera");
   CameraTask::GetSingleton()->SetPower(true);
   CameraTask::GetSingleton()->Enable(CameraMode::kStreaming);
+
+  #if ENABLE_HTTP_SERVER
+  printf("Starting HTTP Server");
+  std::string usb_ip;
+  if (GetUsbIpAddress(&usb_ip)) {
+    printf("Serving on: http://%s\r\n", usb_ip.c_str());
+  } else {
+    printf("ERROR: Failed to get USB IP Address");
+    vTaskSuspend(nullptr); 
+  }
+  HttpServer http_server;
+  http_server.AddUriHandler(UriHandler);
+  UseHttpServer(&http_server);
+  #endif
 
   printf("Starting Inference Task");
   xTaskCreate(
@@ -97,9 +152,8 @@ namespace {
     configMINIMAL_STACK_SIZE * 30,
     nullptr,
     kAppTaskPriority,
-    nullptr,
+    nullptr
   );
-  
 
   // Send Main to sleep
   vTaskSuspend(nullptr);
