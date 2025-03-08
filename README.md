@@ -94,9 +94,11 @@ Make sure that the name of the tflite file contains only alphanumeric characters
 
 Whenever you run the `make` command, you're looking to see how many bytes the tflite file requests in which your arena size will need to be larger than this number.
 
+![Screenshot of console displaying requested, available, and missing bytes for the benchmarked tflite file](/images/arena_too_small.png)
+
 If you are successful in choosing a big enough arena size, the tool will display a summary of bytes used.
 
-
+![Screenshot of console displaying the arena usage summary](/images/arena_success.png)
 
 ## Coral Micro Docs 
 
