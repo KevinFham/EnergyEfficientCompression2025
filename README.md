@@ -22,10 +22,9 @@ Make sure your environment is active. The command is `conda activate energy-comp
 ### Energy Efficient Compression 2025
 
 ```sh
-# TODO: This might change depending on our development
 python3 scripts/flashtool.py -a energy_comp 
 
-python3 (host_code).py
+# Go to http://10.10.10.1/coral_micro_camera.html on browser to view camera stream
 ```
 
 ### Demo Code
@@ -41,7 +40,7 @@ python3 scripts/flashtool.py -e blink_led
 python3 scripts/flashtool.py -e button_led
 ```
 
-Use the Multicore Model Cascade Demo ([more](https://gitlab.com/oscar88/energyefficientcompression2025/-/tree/main/apps/multicore_model_cascade))
+Use the Multicore Model Cascade Demo ([more](https://gitlab.com/oscar88/energyefficientcompression2025/-/tree/main/apps/multicore_model_cascade)):
 
 ```sh
 # Flash the Coral Micro portion
@@ -51,7 +50,7 @@ python3 scripts/flashtool.py -a multicore_model_cascade
 python3 apps/multicore_model_cascade/multicore_model_cascade.py 
 ```
 
-Use Camera Streaming over HTTP Demos ([HTTP](https://github.com/google-coral/coralmicro/tree/main/examples/camera_streaming_http) or [RPC](https://github.com/google-coral/coralmicro/tree/main/examples/camera_streaming_rpc))
+Use Camera Streaming over HTTP Demos ([HTTP](https://github.com/google-coral/coralmicro/tree/main/examples/camera_streaming_http) or [RPC](https://github.com/google-coral/coralmicro/tree/main/examples/camera_streaming_rpc)):
 
 ```sh
 # Camera Streaming through HTTP
@@ -66,6 +65,41 @@ python3 scripts/flashtool.py -e camera_streaming_rpc --subapp camera_streaming_r
 python3 examples/camera_streaming_rpc/camera_streaming_app.py --host_ip 10.10.10.1
 ```
 
+## Reading from Serial
+
+Recommended to use [Arduino](https://www.arduino.cc/en/software) Serial Monitor for reading serial soon after connecting via USB. It's not possible to read from serial immediately after connecting to USB using this method; the only way to do so is through the [Coral Micro's UART pins](https://coral.ai/docs/dev-board-micro/serial-console/#connect-with-linux), but we have not tested this
+
+You can also run the `screen` command to read serial output through USB:
+
+```sh
+screen /dev/ttyACM0 15200
+```
+
+## Getting TFLite Arena Size for `kTensorArenaSize`
+
+[Netron](https://github.com/lutzroeder/netron) is a great analysis tool for TFLite models, but does not easily help with finding an adequate arena size.
+
+Tensorflow provides a [generic benchmarking tool](https://github.com/tensorflow/tflite-micro/tree/main/tensorflow/lite/micro/tools/benchmarking) for analyzing TFLite models, which is where we find the right arena size:
+
+```sh
+git clone https://github.com/tensorflow/tflite-micro.git && cd tflite-micro
+
+# This will install a bunch of python packages, so change your python environment as appropriate
+make -f tensorflow/lite/micro/tools/make/Makefile BUILD_TYPE=default run_tflm_benchmark -j8 \
+    GENERIC_BENCHMARK_MODEL_PATH=<path-to-your-tflite> \
+    GENERIC_BENCHMARK_ARENA_SIZE=`expr 15 \* 1024`
+```
+
+Make sure that the name of the tflite file contains only alphanumeric characters, underscores, and other normal characters. In my experience, it does not like dashes (`-`).
+
+Whenever you run the `make` command, you're looking to see how many bytes the tflite file requests in which your arena size will need to be larger than this number.
+
+![Screenshot of console displaying requested, available, and missing bytes for the benchmarked tflite file](/images/arena_too_small.png)
+
+If you are successful in choosing a big enough arena size, the tool will display a summary of bytes used.
+
+![Screenshot of console displaying the arena usage summary](/images/arena_success.png)
+
 ## Coral Micro Docs 
 
 [Getting Started](https://coral.ai/docs/dev-board-micro/arduino/)
@@ -79,6 +113,8 @@ python3 examples/camera_streaming_rpc/camera_streaming_app.py --host_ip 10.10.10
 [SPIE24MSComp](https://gitlab.com/oscar88/spie24mscomp) (Used on Coral USB Accelerator)
 
 [CoralMicroStuff](https://github.com/KevinFham/CoralMicroStuff) (Arduino code and FreeRTOS stuff (in another branch))
+
+[TFLite Micro Benchmarking Tool](https://github.com/tensorflow/tflite-micro/tree/main/tensorflow/lite/micro/tools/benchmarking) (Tensorflow provided TFLite analysis tool)
 
 [torchOSCAR](https://gitlab.com/oscar88/torchoscar/-/blob/main/torchOscarCompression.py)
 

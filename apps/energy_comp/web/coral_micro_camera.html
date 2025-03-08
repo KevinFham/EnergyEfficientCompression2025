@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Energy Eff Camera Stream</title>
+    <script type="text/javascript">
+        const imgUrl = "/camera_stream";
+        function sleep (micro) {
+            return new Promise((resolve) => setTimeout(resolve, micro));
+        }
+        async function updateImage () {
+            const imgReader = new FileReader();
+            while (1) {
+                fetch(imgUrl)
+                    .then((resp) => { return resp.blob(); })
+                    .then((imageBlob) => {
+                        imgReader.readAsDataURL(imageBlob);
+                        imgReader.onloadend = () => {
+                            let imgElt = document.getElementById("coral-micro-camera-image")
+                            imgElt.src = imgReader.result;
+                            imgElt.width = document.getElementById("image-width").value;
+                            imgElt.height = document.getElementById("image-height").value;
+                            let rotation = document.getElementById("image-rotation").value;
+                            imgElt.style.transform = 'rotate(' + rotation.toString() + 'deg)';
+                        };
+                    })
+                    .catch((reason => {
+                        console.error("Error while fetching image: " + reason.toString());
+                    }));
+                await sleep(100);
+            }
+        }
+    </script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            color: #004a02;
+        }
+        #main-container {
+            border: 1px solid #53bfc1;
+        }
+        #coral-micro-camera-image {
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            border-top: 1px solid #53bfc1;
+        }
+        #setting-menu {
+            height: 50px;
+            background: #cbf5cf;
+            border-top: 1px solid #53bfc1;
+        }
+        .input-label {
+            padding-left: 10px;
+        }
+    </style>
+</head>
+<body id="body" onload="updateImage()">
+<div id="main-container">
+    <div id="setting-menu">
+        <div style="margin-top: 10px"></div>
+        <label for="image-width" class="input-label">Image Width:</label>
+        <input id="image-width" type="number" required value=500>
+        <label for="image-height" class="input-label">Image Height:</label>
+        <input id="image-height" type="number" required value=500>
+        <label for="image-rotation" class="input-label">Rotation:</label>
+        <select name="image-rotation" id="image-rotation">
+            <option value=0>0</option>
+            <option value=90>90</option>
+            <option value=180>180</option>
+            <option value=270 selected>270</option>
+        </select>
+    </div>
+    <img id="coral-micro-camera-image"
+         src="https://picsum.photos/200/300"
+         alt="Image cannot be displayed">
+</div>
+</body>
+</html>
