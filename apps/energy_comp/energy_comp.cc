@@ -16,13 +16,15 @@
 #include "libs/tpu/edgetpu_op.h"
 #include "third_party/freertos_kernel/include/FreeRTOS.h"
 #include "third_party/freertos_kernel/include/task.h"
+#include "third_party/tflite-micro/tensorflow/lite/micro/micro_error_reporter.h"
+#include "third_party/tflite-micro/tensorflow/lite/micro/micro_interpreter.h"
 #include "third_party/tflite-micro/tensorflow/lite/micro/micro_mutable_op_resolver.h"
 
 constexpr char kIndexFileName[] = "/coral_micro_camera.html";
 constexpr char kCameraStreamUrlPrefix[] = "/camera_stream";
 constexpr char kModelPath[] =
-	"/models/saved_models/spie24mscomp/tflite_files/tfanalysisUINT8-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204.tflite";
-constexpr int kTensorArenaSize = 7222 * 1024;
+	"/models/saved_models/spie24mscomp/tflite_files/tfanalysisUINT8FULL-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204.tflite";
+constexpr int kTensorArenaSize = 16 * 1024 * 1024;
 STATIC_TENSOR_ARENA_IN_SDRAM(tensor_arena, kTensorArenaSize);
 
 
@@ -81,9 +83,9 @@ HttpServer::Content UriHandler(const char* uri) {
   // Init ops
   tflite::MicroErrorReporter error_reporter;
   tflite::MicroMutableOpResolver<3> resolver;
-  resolver.AddDequantize();
-  resolver.AddDetectionPostprocess();
-  resolver.AddCustom(kCustomOp, RegisterCustomOp());
+  // resolver.AddDequantize();
+  // resolver.AddDetectionPostprocess();
+  // resolver.AddCustom(kCustomOp, RegisterCustomOp());
 
   // Init TFLM interpreter
   tflite::MicroInterpreter interpreter(

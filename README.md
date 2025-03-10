@@ -106,6 +106,10 @@ If you are successful in choosing a big enough arena size, the tool will display
 
 [Arduino API](https://coral.ai/docs/reference/micro/arduino/)
 
+[Mendel Development Tool](https://coral.ai/docs/dev-board/mdt/) (Only for Dev Board and Dev Board Mini; Command line tool to communicate with a device running Mendel Linux)
+
+[Edge TPU Compiler](https://coral.ai/docs/edgetpu/compiler/) (For compiling `.tflite` into a fiel compatible with the Coral Micro's Edge TPU)
+
 ## Related Repos
 
 [Google Coral Micro Repo](https://github.com/google-coral/coralmicro) (Most repo content ripped from here)

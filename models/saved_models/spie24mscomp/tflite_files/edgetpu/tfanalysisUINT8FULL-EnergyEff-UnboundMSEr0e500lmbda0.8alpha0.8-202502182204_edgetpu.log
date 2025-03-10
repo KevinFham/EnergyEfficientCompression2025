@@ -1,0 +1,16 @@
+Edge TPU Compiler version 16.0.384591198
+Input: tfanalysisUINT8FULL-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204.tflite
+Output: edgetpu/tfanalysisUINT8FULL-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204_edgetpu.tflite
+
+Operator                       Count      Status
+
+DIV                            12         Operation is working on an unsupported data type
+QUANTIZE                       1          Mapped to Edge TPU
+QUANTIZE                       13         Operation is otherwise supported, but not mapped due to some unspecified limitation
+CONV_2D                        23         More than one subgraph is not supported
+CONV_2D                        1          Mapped to Edge TPU
+DEQUANTIZE                     24         Operation is working on an unsupported data type
+DEPTH_TO_SPACE                 6          Operation not supported
+ABS                            12         Operation version not supported
+PAD                            1          Mapped to Edge TPU
+PAD                            11         More than one subgraph is not supported
