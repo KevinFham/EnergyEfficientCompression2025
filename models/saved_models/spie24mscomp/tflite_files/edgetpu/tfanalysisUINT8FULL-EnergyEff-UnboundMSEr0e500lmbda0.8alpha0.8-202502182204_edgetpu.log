@@ -4,13 +4,13 @@ Output: edgetpu/tfanalysisUINT8FULL-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-2
 
 Operator                       Count      Status
 
-DIV                            12         Operation is working on an unsupported data type
-QUANTIZE                       1          Mapped to Edge TPU
-QUANTIZE                       13         Operation is otherwise supported, but not mapped due to some unspecified limitation
-CONV_2D                        23         More than one subgraph is not supported
-CONV_2D                        1          Mapped to Edge TPU
-DEQUANTIZE                     24         Operation is working on an unsupported data type
+PAD                            11         More than one subgraph is not supported
+PAD                            1          Mapped to Edge TPU
 DEPTH_TO_SPACE                 6          Operation not supported
 ABS                            12         Operation version not supported
-PAD                            1          Mapped to Edge TPU
-PAD                            11         More than one subgraph is not supported
+DIV                            12         Operation is working on an unsupported data type
+DEQUANTIZE                     24         Operation is working on an unsupported data type
+QUANTIZE                       13         Operation is otherwise supported, but not mapped due to some unspecified limitation
+QUANTIZE                       1          Mapped to Edge TPU
+CONV_2D                        1          Mapped to Edge TPU
+CONV_2D                        23         More than one subgraph is not supported

@@ -23,7 +23,7 @@
 constexpr char kIndexFileName[] = "/coral_micro_camera.html";
 constexpr char kCameraStreamUrlPrefix[] = "/camera_stream";
 constexpr char kModelPath[] =
-	"/models/saved_models/spie24mscomp/tflite_files/edgetpu/tfanalysisUINT8FULL-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204_edgetpu.tflite";
+	"/models/saved_models/spie24mscomp/tflite_files/edgetpu/tfanalysisUINT8-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204_edgetpu.tflite";
 constexpr int kTensorArenaSize = 8 * 1024 * 1024;
 STATIC_TENSOR_ARENA_IN_SDRAM(tensor_arena, kTensorArenaSize);
 
@@ -80,11 +80,12 @@ HttpServer::Content UriHandler(const char* uri) {
 
   // Init ops
   tflite::MicroErrorReporter error_reporter;
-  tflite::MicroMutableOpResolver<3> resolver;
-  resolver.AddDequantize();
+  tflite::MicroMutableOpResolver<5> resolver;
+  resolver.AddCustom(kCustomOp, RegisterCustomOp());
   resolver.AddAbs();
   resolver.AddConv2D();
-  resolver.AddCustom(kCustomOp, RegisterCustomOp());
+  resolver.AddDequantize();
+  resolver.AddFloorDiv();
 
   // Init TFLM interpreter
   tflite::MicroInterpreter interpreter(
@@ -122,7 +123,7 @@ void Blink(unsigned int num, unsigned int delay_ms) {
   static bool on = false;
   for (unsigned int i = 0; i < num * 2; i++) {
     on = !on;
-    if(on){ printf("blink %u/num\r\n", i / 2 + 1); }
+    if(on){ printf("blink %u of %u\r\n", i / 2 + 1, num); }
     coralmicro::LedSet(Led::kStatus, on);
     vTaskDelay(pdMS_TO_TICKS(delay_ms));
   }
@@ -130,7 +131,7 @@ void Blink(unsigned int num, unsigned int delay_ms) {
 
 [[noreturn]] void Main() {
 
-  Blink(40, 500);      // Provide some time to connect to serial
+  Blink(30, 500);      // Provide some time to connect to serial
   printf("Energy Efficient Compression\r\n");
 
   LedSet(Led::kUser, true);

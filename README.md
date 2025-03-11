@@ -69,7 +69,7 @@ python3 examples/camera_streaming_rpc/camera_streaming_app.py --host_ip 10.10.10
 
 Recommended to use [Arduino](https://www.arduino.cc/en/software) Serial Monitor for reading serial soon after connecting via USB. It's not possible to read from serial immediately after connecting to USB using this method; the only way to do so is through the [Coral Micro's UART pins](https://coral.ai/docs/dev-board-micro/serial-console/#connect-with-linux), but we have not tested this
 
-You can also run the `screen` command to read serial output through USB:
+You can also run the `screen` command to read serial output through USB. If the program is given time to wait for a while, you can connect through serial before your main code runs:
 
 ```sh
 screen /dev/ttyACM0 15200
@@ -99,6 +99,44 @@ Whenever you run the `make` command, you're looking to see how many bytes the tf
 If you are successful in choosing a big enough arena size, the tool will display a summary of bytes used.
 
 ![Screenshot of console displaying the arena usage summary](/images/arena_success.png)
+
+## Compiling a `.tflite` file to be compatible with the Edge TPU
+
+Before you even make the TFLite model, be sure that your model's operations are compatible with the Edge TPU if you wish to fully utilize the it, otherwise it will only partially run on the Coral Micro's Edge TPU. It fully [supports](https://coral.ai/docs/edgetpu/models-intro/) TensorFlow Lite models with:
+- Fully 8-bit quantized tensor parameters
+- Tensors with constant size at compile time
+- Model parameters with constant size at compile time
+- Tensors within 1, 2, or 3 dimensions
+- Operations supported by the EdgeTPU ([Compatible Operations Table](https://coral.ai/docs/edgetpu/models-intro/#supported-operations))
+
+The [Coral Docs](https://coral.ai/docs/edgetpu/models-intro/#quantization) provide some resources for quantizing your model to 8-bit.
+
+Note that the input and output tensors are fine to be `float` so long as tensor parameters are quantized. Additional quantize operations are added to convert from and to `float` which are run on the Micro Controller Unit (MCU) instead.
+
+Unlike the Dev Board and Dev Board Mini which have CPUs, however, operations not run on the Edge TPU are sent to the [Dev Board Micro's MCU](https://coral.ai/docs/edgetpu/models-intro/#compiling) which can only support operations compatible with [TensorFlow Lite for Microcontrollers](https://ai.google.dev/edge/litert/microcontrollers/overview).
+
+Download the Edge TPU [compiler](https://coral.ai/docs/edgetpu/compiler/):
+
+```sh
+curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo apt-key add -
+echo "deb https://packages.cloud.google.com/apt coral-edgetpu-stable main" | sudo tee /etc/apt/sources.list.d/coral-edgetpu.list
+sudo apt-get update
+sudo apt-get install edgetpu-compiler
+```
+
+Compile the model:
+
+```sh
+edgetpu_compiler -s -d -o <output-folder> <tflite-file>
+```
+
+Read the summary to ensure you are satisfied with the resulting file. Ideally, all operations are mapped to use the Edge TPU and not unsupported:
+
+![Screenshot of edgetpu_compiler results with most operators being unsupported](/images/edgetpu_summary.png)
+
+Hopefully, it'll look more like this:
+
+![Screenshot of edgetpu_compiler results with all operators being supported](/images/edgetpu_summary_success.png)
 
 ## Coral Micro Docs 
 
