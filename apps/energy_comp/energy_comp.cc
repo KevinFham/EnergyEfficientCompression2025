@@ -16,13 +16,15 @@
 #include "libs/tpu/edgetpu_op.h"
 #include "third_party/freertos_kernel/include/FreeRTOS.h"
 #include "third_party/freertos_kernel/include/task.h"
+#include "third_party/tflite-micro/tensorflow/lite/micro/micro_error_reporter.h"
+#include "third_party/tflite-micro/tensorflow/lite/micro/micro_interpreter.h"
 #include "third_party/tflite-micro/tensorflow/lite/micro/micro_mutable_op_resolver.h"
 
 constexpr char kIndexFileName[] = "/coral_micro_camera.html";
 constexpr char kCameraStreamUrlPrefix[] = "/camera_stream";
 constexpr char kModelPath[] =
-	"/models/saved_models/spie24mscomp/tflite_files/tfanalysisUINT8-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204.tflite";
-constexpr int kTensorArenaSize = 7222 * 1024;
+	"/models/saved_models/spie24mscomp/tflite_files/edgetpu/tfanalysisUINT8-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204_edgetpu.tflite";
+constexpr int kTensorArenaSize = 8 * 1024 * 1024;
 STATIC_TENSOR_ARENA_IN_SDRAM(tensor_arena, kTensorArenaSize);
 
 
@@ -65,25 +67,25 @@ HttpServer::Content UriHandler(const char* uri) {
   // Load Model
   std::vector<uint8_t> model;
   if (!LfsReadFile(kModelPath, &model)) {
-    while(1)
-      printf("ERROR: Failed to load %s\r\n", kModelPath);
+    printf("ERROR: Failed to load %s\r\n", kModelPath);
     vTaskSuspend(nullptr);
   }
 
   // Init TPU
   auto tpu_context = EdgeTpuManager::GetSingleton()->OpenDevice();
   if (!tpu_context) {
-    while(1)
-      printf("ERROR: Failed to get EdgeTpu context\r\n");
+    printf("ERROR: Failed to get EdgeTpu context\r\n");
     vTaskSuspend(nullptr);
   }
 
   // Init ops
   tflite::MicroErrorReporter error_reporter;
-  tflite::MicroMutableOpResolver<3> resolver;
-  resolver.AddDequantize();
-  resolver.AddDetectionPostprocess();
+  tflite::MicroMutableOpResolver<5> resolver;
   resolver.AddCustom(kCustomOp, RegisterCustomOp());
+  resolver.AddAbs();
+  resolver.AddConv2D();
+  resolver.AddDequantize();
+  resolver.AddFloorDiv();
 
   // Init TFLM interpreter
   tflite::MicroInterpreter interpreter(
@@ -94,15 +96,13 @@ HttpServer::Content UriHandler(const char* uri) {
     &error_reporter
   );
   if (interpreter.AllocateTensors() != kTfLiteOk) {
-    while(1)
-      printf("ERROR: AllocateTensors() failed\r\n");
+    printf("ERROR: AllocateTensors() failed\r\n");
     vTaskSuspend(nullptr);
   }
 
   // Check model input tensor size
   if (interpreter.inputs().size() != 1) {
-    while(1)
-      printf("ERROR: Model must have only one input tensor\r\n");
+    printf("ERROR: Model must have only one input tensor\r\n");
     vTaskSuspend(nullptr);
   }
 
@@ -114,30 +114,39 @@ HttpServer::Content UriHandler(const char* uri) {
   TfLiteTensor* tensor_latent = interpreter.output_tensor(0);
 
   #if DEBUG
-    while(1)
-      printf("test");
+    printf("test\r\n");
   #endif
-
-
 
 }
 
+void Blink(unsigned int num, unsigned int delay_ms) {
+  static bool on = false;
+  for (unsigned int i = 0; i < num * 2; i++) {
+    on = !on;
+    if(on){ printf("blink %u of %u\r\n", i / 2 + 1, num); }
+    coralmicro::LedSet(Led::kStatus, on);
+    vTaskDelay(pdMS_TO_TICKS(delay_ms));
+  }
+}
+
 [[noreturn]] void Main() {
-  printf("Energy Efficient Compression");
+
+  Blink(30, 500);      // Provide some time to connect to serial
+  printf("Energy Efficient Compression\r\n");
 
   LedSet(Led::kUser, true);
 
-  printf("Starting Camera");
+  printf("Starting Camera\r\n");
   CameraTask::GetSingleton()->SetPower(true);
   CameraTask::GetSingleton()->Enable(CameraMode::kStreaming);
 
   #if ENABLE_HTTP_SERVER
-  printf("Starting HTTP Server");
+  printf("Starting HTTP Server\r\n");
   std::string usb_ip;
   if (GetUsbIpAddress(&usb_ip)) {
     printf("Serving on: http://%s\r\n", usb_ip.c_str());
   } else {
-    printf("ERROR: Failed to get USB IP Address");
+    printf("ERROR: Failed to get USB IP Address\r\n");
     vTaskSuspend(nullptr); 
   }
   HttpServer http_server;
@@ -145,7 +154,7 @@ HttpServer::Content UriHandler(const char* uri) {
   UseHttpServer(&http_server);
   #endif
 
-  printf("Starting Inference Task");
+  printf("Starting Inference Task\r\n");
   xTaskCreate(
     &InferenceTask,
     "InferenceTask",
