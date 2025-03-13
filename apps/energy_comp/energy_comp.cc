@@ -23,7 +23,7 @@
 constexpr char kIndexFileName[] = "/coral_micro_camera.html";
 constexpr char kCameraStreamUrlPrefix[] = "/camera_stream";
 constexpr char kModelPath[] =
-	"/models/saved_models/spie24mscomp/tflite_files/edgetpu/tfanalysisUINT8-EnergyEff-UnboundMSEr0e500lmbda0.8alpha0.8-202502182204_edgetpu.tflite";
+	"/models/spie24mscomp/tflite_files/edgetpu/tflUINT8INanaly-TEST-EnergyEff-UnboundMSEr1lmbda0.8alpha0.8-202503121914_edgetpu.tflite";
 constexpr int kTensorArenaSize = 8 * 1024 * 1024;
 STATIC_TENSOR_ARENA_IN_SDRAM(tensor_arena, kTensorArenaSize);
 
@@ -80,12 +80,9 @@ HttpServer::Content UriHandler(const char* uri) {
 
   // Init ops
   tflite::MicroErrorReporter error_reporter;
-  tflite::MicroMutableOpResolver<5> resolver;
+  tflite::MicroMutableOpResolver<3> resolver;
   resolver.AddCustom(kCustomOp, RegisterCustomOp());
-  resolver.AddAbs();
-  resolver.AddConv2D();
   resolver.AddDequantize();
-  resolver.AddFloorDiv();
 
   // Init TFLM interpreter
   tflite::MicroInterpreter interpreter(
@@ -131,7 +128,7 @@ void Blink(unsigned int num, unsigned int delay_ms) {
 
 [[noreturn]] void Main() {
 
-  Blink(30, 500);      // Provide some time to connect to serial
+  Blink(25, 500);      // Provide some time to connect to serial
   printf("Energy Efficient Compression\r\n");
 
   LedSet(Led::kUser, true);

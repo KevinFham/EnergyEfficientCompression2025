@@ -10,7 +10,7 @@ import keras
 import tensorflow_compression as tfc
 
 import wandb
-from wandb.keras import WandbCallback
+from wandb.integration.keras import WandbCallback
 import tensorflow_datasets as tfds
 import datetime
 import socket
@@ -23,8 +23,8 @@ class args:
     wab = True
     n_run = 5
     command = "train"
-    lmbda = float(0.2)
-    alpha = float(0.0)
+    lmbda = float(0.8)
+    alpha = float(0.8)
     epsilon = float(0.0001)
     learning_rate = 0.002
     weight_decay = 1e-6
@@ -133,7 +133,7 @@ def compressTest(testimgDir, model, wab=False):
 class DisplayCompressedOutputCallback(keras.callbacks.Callback):
     def on_epoch_end(self, epoch, logs=None):
         if (epoch + 1) % args.disp_every_n == 0:
-            test_img = Image.open('/home/kevin/Research/DB/clic2021/1/1a01a830fafeea261656b5d79e28d509.png').convert('RGB').resize((784, 784), Image.LANCZOS)
+            test_img = Image.open('/home/kevin/Research/DB/clic2021/1/1a01a830fafeea261656b5d79e28d509.png').convert('RGB').resize((320, 320), Image.LANCZOS)
             test_img_np = np.array(test_img, dtype=np.float32)
             compressed_img = self.model.compress(test_img)
             decompressed_img = self.model.decompress(*compressed_img)
@@ -203,6 +203,7 @@ def mod(data_set, args, modz='test'):
 #     with_info=True, batch_size=args.batch_size, shuffle_files=True, as_supervised=False)
 # dataset = train['train'].map(lambda i: tf.cast(i['sentinel2'], dtype=tf.float32))
 train, datainfo = tfds.load("clic2021", with_info=True, batch_size=args.batch_size, shuffle_files=True)
+# dataset = train["train"].map(lambda i: tf.cast(tf.image.resize(i['image'], [128,128]), dtype=np.float32))
 dataset = train["train"].map(lambda i: tf.cast(tf.image.resize(i['image'], [128,128]), dtype=np.float32))
 dataset_np = tfds.as_numpy(dataset)
 # t_max = []
@@ -211,7 +212,8 @@ t_max = [255.]
 #     t_max.append(np.max(batch, axis=(0, 1, 2)))
 args.max = 2 ** np.ceil(np.log2(np.max(t_max)))  # find the closet power of 2 that encompases the max seen
 # args.input_shape = datainfo.features['sentinel2'].shape  # sentinal2
-args.input_shape = datainfo.features.shape['image']
+# args.input_shape = datainfo.features.shape['image']
+args.input_shape = (320, 320, 3)
 file_name = 'model_args'
 dill.dump(args, open(file_name, 'wb'))
 
@@ -220,11 +222,11 @@ i_d = 0
 while i_d < args.n_run:
     try:
         print(f'Run {i_d + 1} of {args.n_run}, Epochs: {args.epochs}')
-        mod_ls = 'oscar2024EdgeComp'
+        mod_ls = 'oscar2025'
         mdz = mod_ls + args.save_name
         if args.wab:
             wandb.login()
-            wandb.init(project='24SPIE_EdgeCompression',
+            wandb.init(project='25SPIE_EdgeCompression',
                        name=mdz,
                        entity="oscarunt",
                        config=
