@@ -10,41 +10,60 @@ def read_png(filename):
   string = tf.io.read_file(filename)
   return tf.image.decode_image(string, channels=3)
 
-
 def write_png(filename, image):
   """Saves an image to a PNG file."""
   string = tf.image.encode_png(image)
   tf.io.write_file(filename, string)
 
-
 class AnalysisTransform(tf.keras.Model):
   """The analysis transform."""
   def __init__(self, i,ch):
     super().__init__(name="Analysis" + str(i))
-    self.Sconv0 = tfc.SignalConv2D(
-      2*ch, (3, 3), name="Conv2d_0", corr=True, strides_down=1,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="gdn_0"))
-    self.Sconv1 = tfc.SignalConv2D(
-      12, (9, 9), name="Conv2d_1", corr=True, strides_down=2,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="gdn_1"))
-    self.Sconv2 = tfc.SignalConv2D(
-      8, (5, 5), name="Conv2d_2", corr=True, strides_down=2,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="gdn_2"))
-    self.Sconv3 = tfc.SignalConv2D(
-      3, (3, 3), name="Conv2d_3", corr=True, strides_down=2,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="gdn_3"))
+    # self.Sconv0 = tfc.SignalConv2D(
+    #   2*ch, (3, 3), name="Conv2d_0", corr=True, strides_down=1,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="gdn_0"))
+    # self.Sconv1 = tfc.SignalConv2D(
+    #   12, (9, 9), name="Conv2d_1", corr=True, strides_down=2,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="gdn_1"))
+    # self.Sconv2 = tfc.SignalConv2D(
+    #   8, (5, 5), name="Conv2d_2", corr=True, strides_down=2,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="gdn_2"))
+    # self.Sconv3 = tfc.SignalConv2D(
+    #   3, (3, 3), name="Conv2d_3", corr=True, strides_down=2,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="gdn_3"))
+    self.Sconv0 = tf.keras.layers.Conv2D(
+      2 * ch, (3, 3), name="Conv2d_0", padding="same")
+    self.Sconv1 = tf.keras.layers.Conv2D(
+      12, (9, 9), name="Conv2d_1",
+      padding="same", strides=2)
+    # downsample 2
+    self.Sconv2 = tf.keras.layers.Conv2D(
+      8, (5, 5), name="Conv2d_2", padding="same", strides=2)
+    # downsample 2
+    self.Sconv3 = tf.keras.layers.Conv2D(
+      3, (3, 3), name="Conv2d_3", padding="same", strides=2)
+
+  @tf.function
+  def depth_to_space(self, x, block_size: int):
+    height, width, channels = tf.shape(x)[1], tf.shape(x)[2], tf.shape(x)[3]
+    reshape = tf.reshape(x, [-1, height, width, block_size, block_size, channels // (block_size * block_size)])
+    trans = tf.transpose(reshape, [0, 1, 2, 3, 4, 5])
+    return tf.reshape(trans, [-1, height * block_size, width * block_size, channels // (block_size * block_size)])
 
   def call(self, x):
     #x = tf.keras.layers.Lambda(lambda x: x / 255.)(x)
+    x = tf.cast(x, dtype=tf.float32)
     x = self.Sconv0(x)
     x = self.Sconv1(x)
-    x = tf.nn.depth_to_space(x, 2)
+    x = self.depth_to_space(x, block_size=2)
+    # x = tf.nn.depth_to_space(x, 2)
     x = self.Sconv2(x)
-    x = tf.nn.depth_to_space(x, 2)
+    x = self.depth_to_space(x, block_size=2)
+    # x = tf.nn.depth_to_space(x, 2)
     x = self.Sconv3(x)
     # x = tfc.layers.SoftRoundConditionalMean()(x)
     return x
@@ -65,30 +84,50 @@ class SynthesisTransform(tf.keras.Model):
   """The synthesis transform."""
   def __init__(self, i,ch):
     super().__init__(name="Synthesis" + str(i))
-    self.Sconv0 = tfc.SignalConv2D(
-      6, (5, 5), name="iConv2d_0", corr=True, strides_up=1,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="igdn_0"))
-    self.Sconv1 = tfc.SignalConv2D(
-      3, (3, 3), name="iConv2d_1", corr=True, strides_up=2,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="igdn_1"))
-    self.Sconv2 = tfc.SignalConv2D(
-      12, (9, 9), name="iConv2d_2", corr=True, strides_up=2,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="igdn_2"))
-    self.Sconv3 = tfc.SignalConv2D(
-      ch, (3, 3), name="iConv2d_4", corr=True, strides_up=2,
-      padding="same_zeros", use_bias=True,
-      activation=tfc.GDN(name="igdn_4"))
+    # self.Sconv0 = tfc.SignalConv2D(
+    #   6, (5, 5), name="iConv2d_0", corr=True, strides_up=1,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="igdn_0"))
+    # self.Sconv1 = tfc.SignalConv2D(
+    #   3, (3, 3), name="iConv2d_1", corr=True, strides_up=2,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="igdn_1"))
+    # self.Sconv2 = tfc.SignalConv2D(
+    #   12, (9, 9), name="iConv2d_2", corr=True, strides_up=2,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="igdn_2"))
+    # self.Sconv3 = tfc.SignalConv2D(
+    #   ch, (3, 3), name="iConv2d_4", corr=True, strides_up=2,
+    #   padding="same_zeros", use_bias=True,
+    #   activation=tfc.GDN(name="igdn_4"))
+    self.Sconv0 = tf.keras.layers.Conv2DTranspose(
+      6, (5, 5), name="iConv2d_0", padding="same")
+    self.Sconv1 = tf.keras.layers.Conv2DTranspose(
+      3, (3, 3), name="iConv2d_1", strides=2,
+      padding="same")
+    self.Sconv2 = tf.keras.layers.Conv2DTranspose(
+      12, (9, 9), name="iConv2d_2", strides=2,
+      padding="same")
+    self.Sconv3 = tf.keras.layers.Conv2DTranspose(
+      ch, (3, 3), name="iConv2d_4", strides=2,
+      padding="same")
+
+  @tf.function
+  def space_to_depth(self, x, block_size: int):
+    height, width, channels = tf.shape(x)[1], tf.shape(x)[2], tf.shape(x)[3]
+    reshape = tf.reshape(x, [-1, height // block_size, block_size, width // block_size, block_size, channels])
+    trans = tf.transpose(reshape, [0, 1, 2, 3, 4, 5])
+    return tf.reshape(trans, [-1, height // block_size, width // block_size, channels * block_size * block_size])
 
   def call(self, x):
     #x = tf.keras.layers.Lambda(lambda x: x / 255.)(x)
     x = self.Sconv0(x)
     x = self.Sconv1(x)
-    x = tf.nn.space_to_depth(x, 2)
+    x = self.space_to_depth(x, 2)
+    # x = tf.nn.space_to_depth(x, 2)
     x = self.Sconv2(x)
-    x = tf.nn.space_to_depth(x, 2)
+    x = self.space_to_depth(x, 2)
+    # x = tf.nn.space_to_depth(x, 2)
     x = self.Sconv3(x)
     # x = tfc.layers.SoftRoundConditionalMean()(x)
     return x
@@ -105,7 +144,7 @@ class scaleDecompressor(tf.keras.Model):
     #x = tf.keras.layers.Lambda(lambda x: (x + 1) * 255)(x)
     return x
 
-class Oscar2024Model(tf.keras.Model):
+class Oscar2025Model(tf.keras.Model):
   """Main model class."""
 
   def __init__(self, lmbda,alpha, osc, inputshape, max, epsilon, compScale=2):
@@ -148,8 +187,8 @@ class Oscar2024Model(tf.keras.Model):
     # msssim = tf.cast(msssim, bpp.dtype)
     # msssim_db = tf.cast(msssim_db, bpp.dtype)
     # The rate-distortion Lagrangian.
-    # loss = bpp + self.lmbda * ( mse * ( 1 - self.alpha ) + mae * self.alpha )
-    loss = bpp + self.lmbda * mse
+    loss = bpp + self.lmbda * ( mse * ( 1 - self.alpha ) + mae * self.alpha )
+    # loss = bpp + self.lmbda * mse
     return loss, bpp, mse,mae, psnr, ssim,bits,num_pixels#, msssim, msssim_db
 
   def train_step(self, x):
