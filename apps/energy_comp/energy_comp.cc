@@ -1,5 +1,5 @@
 #define ENABLE_HTTP_SERVER 1
-#define DEBUG 1
+#define DEBUG 0
 
 #include <cstdio>
 #include "libs/base/filesystem.h"
@@ -25,11 +25,13 @@ constexpr char kIndexFileName[] = "/coral_micro_camera.html";
 constexpr char kCameraStreamUrlPrefix[] = "/camera_stream";
 constexpr char kCompressedImagesPrefix[] = "/compressed_images";
 constexpr char kModelPath[] =
-	"/models/spie24mscomp/tflite_files/edgetpu/tflUINT8INanaly-TEST-EnergyEff-UnboundMSEr1lmbda0.8alpha0.8-202503121914_edgetpu.tflite";
+	"/models/spie24mscomp/tflite_files/edgetpu/tflUINT8FULLanaly-TEST-EnergyEff-NoActivr1lmbda0.8alpha0.8-202503141847_edgetpu.tflite";
 constexpr int kTensorArenaSize = 8 * 1024 * 1024;
 STATIC_TENSOR_ARENA_IN_SDRAM(tensor_arena, kTensorArenaSize);
 static int input_image_height;
 static int input_image_width;
+static int output_image_height;
+static int output_image_width;
 static SemaphoreHandle_t image_mutex;                         // Since we are writing to image_ptr and copying it to image_copy_ptr
 static SemaphoreHandle_t compressed_image_mutex;
 static std::vector<uint8_t> *image_ptr;
@@ -51,30 +53,6 @@ HttpServer::Content UriHandler(const char* uri) {
   }
   // Send client compressed camera stream at kCameraStreamUrlPrefix
   else if (StrEndsWith(uri, kCameraStreamUrlPrefix)) {
-    // if (xSemaphoreTake(image_mutex, portMAX_DELAY) == pdTRUE) {
-    //   std::vector<uint8_t> buf(320 * 320 *
-    //                             CameraFormatBpp(CameraFormat::kRgb));
-    //   auto fmt = CameraFrameFormat{
-    //       CameraFormat::kRgb,       CameraFilterMethod::kBilinear,
-    //       CameraRotation::k0,       320,
-    //       320,
-    //       /*preserve_ratio=*/false, buf.data(),
-    //       /*while_balance=*/true};
-    //   if (!CameraTask::GetSingleton()->GetFrame({fmt})) {
-    //     printf("ERROR: Unable to get frame from camera\r\n");
-    //     return {};
-    //   }
-    //   std::vector<uint8_t> jpeg;
-    //   JpegCompressRgb(
-    //     buf.data(), 
-    //     320, 
-    //     320, 
-    //     75,                       // Quality
-    //     &jpeg
-    //   );
-    //   xSemaphoreGive(image_mutex);
-    //   return jpeg;
-    // }
 
     std::vector<uint8_t> jpeg;
     CameraFrameFormat fmt{
@@ -117,12 +95,47 @@ HttpServer::Content UriHandler(const char* uri) {
 
 #endif
 
-[[noreturn]] void InferenceTask(void* param){
-  unsigned long dtime;
-  unsigned long timestamp;
-  unsigned long timestamp_prev;
+void Blink(unsigned int num, unsigned int delay_ms) {
+  static bool on = false;
+  for (unsigned int i = 0; i < num * 2; i++) {
+    on = !on;
+    if(on){ printf("blink %u of %u\r\n", i / 2 + 1, num); }
+    coralmicro::LedSet(Led::kStatus, on);
+    vTaskDelay(pdMS_TO_TICKS(delay_ms));
+  }
+}
 
-  // Load Model
+[[noreturn]] void Main() {
+
+  // Button Interrupt configure
+  GpioConfigureInterrupt(
+    Gpio::kUserButton, GpioInterruptMode::kIntModeFalling,
+    [handle = xTaskGetCurrentTaskHandle()]() { xTaskResumeFromISR(handle); },
+    50 * 1e3 //Debounce interval
+  );
+
+#if DEBUG
+  Blink(25, 500);      // Provide some time to connect to serial
+#else
+  coralmicro::LedSet(Led::kStatus, true);
+  vTaskSuspend(nullptr);
+#endif
+
+  printf("Energy Efficient Compression\r\n");
+  image_mutex = xSemaphoreCreateMutex();
+  compressed_image_mutex = xSemaphoreCreateMutex();
+  if (image_mutex == NULL || compressed_image_mutex == NULL){
+    printf("ERROR: Failed to create mutex locks");
+    vTaskSuspend(nullptr);
+  }
+
+  printf("Starting Camera\r\n");
+  CameraTask::GetSingleton()->SetPower(true);
+  CameraTask::GetSingleton()->Enable(CameraMode::kStreaming);
+
+  printf("Starting Inference Task\r\n");
+
+  // Load model
   std::vector<uint8_t> model;
   if (!LfsReadFile(kModelPath, &model)) {
     printf("ERROR: Failed to load %s\r\n", kModelPath);
@@ -163,8 +176,13 @@ HttpServer::Content UriHandler(const char* uri) {
 
   // Configure model inputs/outputs + image
   auto* input_tensor = interpreter.input_tensor(0);
+  auto* output_tensor = interpreter.output_tensor(0);
   input_image_height = input_tensor->dims->data[1];
   input_image_width = input_tensor->dims->data[2];
+  output_image_height = output_tensor->dims->data[1];
+  output_image_width = output_tensor->dims->data[2];
+  printf("Input Tensor Dims: %ix%ix%i\r\n", input_image_height, input_image_width, input_tensor->dims->data[3]);
+  printf("Output Tensor Dims: %ix%ix%i\r\n", output_image_height, output_image_width, output_tensor->dims->data[3]);
   image_ptr = new std::vector<uint8_t>(input_image_height * input_image_width *
     CameraFormatBpp(CameraFormat::kRgb));
   image_copy_ptr = new std::vector<uint8_t>(image_ptr->size());
@@ -185,24 +203,16 @@ HttpServer::Content UriHandler(const char* uri) {
   UseHttpServer(&http_server);
 #endif
 
-  // Set Button interrupt
-  GpioConfigureInterrupt(
-    Gpio::kUserButton, GpioInterruptMode::kIntModeFalling,
-    [handle = xTaskGetCurrentTaskHandle()]() { xTaskResumeFromISR(handle); },
-    50 * 1e3 //Debounce interval
-  );
-
   // Inference w/ button control
-  LedSet(Led::kUser, true);
+  unsigned long dtime;
+  unsigned long timestamp;
+  unsigned long timestamp_prev;
   while (true){
-#if DEBUG
-      printf("Waiting for button press...");
-#endif
 
     vTaskSuspend(nullptr);
-    printf("Performing Inference...");      //TODO: doesnt resume task. does it have the wrong handle? or does it immediately fail the mutex check?
-                                            // Fails to make it before the suspend, so something is wrong with the GpioConfigureInterrupt function
 
+    printf("Performing Inference\r\n");
+    LedSet(Led::kUser, true);
     if (xSemaphoreTake(image_mutex, portMAX_DELAY) == pdTRUE){
 
       // Perform Inference 
@@ -219,57 +229,24 @@ HttpServer::Content UriHandler(const char* uri) {
       }
 
       // Get Inference Data
-      // TODO:
+      // std::memcpy(
+      //   compressed_image_ptr->data(),
+      //   output_tensor->data.uint8,
+      //   sizeof(uint8_t) * output_image_height * output_image_width * output_tensor->dims->data[3]
+      // );
 
-      xSemaphoreGive(image_mutex);
-
+      printf("%u\r\n", sizeof(output_tensor->bytes));
 
       // Calculate Inference time
       timestamp = xTaskGetTickCount() * (1000 / configTICK_RATE_HZ);
       dtime = timestamp - timestamp_prev;
+      printf("Inference Time: %lu ms\r\n", dtime);
+
+      xSemaphoreGive(image_mutex);
     }    
 
+    LedSet(Led::kUser, false);
   }
-
-  vTaskSuspend(nullptr);
-}
-
-void Blink(unsigned int num, unsigned int delay_ms) {
-  static bool on = false;
-  for (unsigned int i = 0; i < num * 2; i++) {
-    on = !on;
-    if(on){ printf("blink %u of %u\r\n", i / 2 + 1, num); }
-    coralmicro::LedSet(Led::kStatus, on);
-    vTaskDelay(pdMS_TO_TICKS(delay_ms));
-  }
-}
-
-[[noreturn]] void Main() {
-
-#if DEBUG
-  Blink(25, 500);      // Provide some time to connect to serial
-#endif
-  printf("Energy Efficient Compression\r\n");
-  image_mutex = xSemaphoreCreateMutex();
-  compressed_image_mutex = xSemaphoreCreateMutex();
-  if (image_mutex == NULL || compressed_image_mutex == NULL){
-    printf("ERROR: Failed to create mutex locks");
-    vTaskSuspend(nullptr);
-  }
-
-  printf("Starting Camera\r\n");
-  CameraTask::GetSingleton()->SetPower(true);
-  CameraTask::GetSingleton()->Enable(CameraMode::kStreaming);
-
-  printf("Starting Inference Task\r\n");
-  xTaskCreate(
-    &InferenceTask,
-    "InferenceTask",
-    configMINIMAL_STACK_SIZE * 30,
-    nullptr,
-    kAppTaskPriority,
-    nullptr
-  );
 
   // Send Main to sleep
   vTaskSuspend(nullptr);
