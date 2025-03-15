@@ -6,7 +6,7 @@ set(CAMERA_STREAMING_LINK_LIBRARIES
 add_executable_m7(energy_comp
     energy_comp.cc
     DATA
-    ${PROJECT_SOURCE_DIR}/models/spie24mscomp/tflite_files/edgetpu/tflUINT8INanaly-TEST-EnergyEff-UnboundMSEr1lmbda0.8alpha0.8-202503121914_edgetpu.tflite
+    ${PROJECT_SOURCE_DIR}/models/spie24mscomp/tflite_files/edgetpu/tflUINT8FULLanaly-TEST-EnergyEff-NoActivr1lmbda0.8alpha0.8-202503141847_edgetpu.tflite
     ${CMAKE_CURRENT_SOURCE_DIR}/web/coral_micro_camera.html>/coral_micro_camera.html
 )
 
