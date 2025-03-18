@@ -235,8 +235,30 @@ void Blink(unsigned int num, unsigned int delay_ms) {
       //   sizeof(uint8_t) * output_image_height * output_image_width * output_tensor->dims->data[3]
       // );
 
-      printf("%u\r\n", sizeof(output_tensor->bytes));
+      // printf("%u\r\n", sizeof(output_tensor->bytes));
+      // printf("%u\r\n", sizeof(interpreter.typed_output_tensor<float>(0)));
+      // printf("%i\r\n", interpreter.output_tensor(0)->bytes);    //equivalent to interpeter.output(0)->bytes
+      
+      auto t_type = interpreter.output_tensor(0)->type;
+      int output_size = output_image_height * output_image_width * output_tensor->dims->data[3];
+      if (t_type == 1) {    //float32
+        
+      }
+      else if (t_type == 3) {   //uint8
+        auto* latent = tflite::GetTensorData<std::vector<uint8_t>>(output_tensor);
+        std::memcpy(                            //breaks probably
+          compressed_image_ptr->data(),
+          latent->data(),
+          latent->size()
+        );
+        // printf("%u", compressed_image_ptr->data()[0]);
+        // printf("%u", compressed_image_ptr->data()[1]);
 
+      }
+      else {
+        printf("ERROR: Unsupported output tensor dtype\r\n");
+      }
+      
       // Calculate Inference time
       timestamp = xTaskGetTickCount() * (1000 / configTICK_RATE_HZ);
       dtime = timestamp - timestamp_prev;
